@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifeTrack 2.0 Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar & smooth transitions */
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.65);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased overflow-x-hidden">
+  <!-- Toast / Status Banner Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- Mobile Header Bar -->
+  <header class="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="flex items-center gap-2.5">
+      <button id="mobile-menu-btn" type="button" aria-label="Open Navigation" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-600 text-white font-bold text-xs shadow-sm">LT</span>
+        <div>
+          <div class="font-bold text-sm leading-tight">LifeTrack <span class="text-indigo-600 dark:text-indigo-400">2.0</span></div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Command Center</div>
+        </div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="mobile-streak-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+        🔥 0d
+      </span>
+      <span id="mobile-xp-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300">
+        ⚡ 0 XP
+      </span>
+    </div>
+  </header>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-xs hidden lg:hidden"></div>
+
+  <!-- Main App Shell -->
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-72 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 overflow-y-auto custom-scrollbar">
+      <div>
+        <!-- Brand & Streak/Offline Status -->
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-extrabold text-sm shadow">
+                LT
+              </div>
+              <div>
+                <div class="font-extrabold text-base tracking-tight flex items-center gap-1.5">
+                  LifeTrack <span class="text-xs px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 font-bold">2.0</span>
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Exam Command Center</div>
+              </div>
+            </div>
+            <button id="close-sidebar-btn" type="button" aria-label="Close Menu" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/70 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Current Streak</div>
+              <div id="sidebar-streak-text" class="text-sm font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                🔥 <span>0 Days</span>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                Offline Ready
+              </span>
+              <span id="sidebar-xp-text" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">⚡ 0 XP</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav id="nav-list" class="p-3 space-y-1" aria-label="Primary Navigation">
+          <button data-route="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+            <span class="text-base">🏠</span>
+            <span>Dashboard</span>
+          </button>
+          <button data-route="syllabus" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+            <span class="text-base">📚</span>
+            <span>Subjects & Syllabus</span>
+          </button>
+          <button data-route="planner-rev" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+            <span class="text-base">🔁</span>
+            <span>Revision Planner</span>
+            <span id="nav-rev-badge" class="ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">0</span>
+          </button>
+          <button data-route="mocks" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+            <span class="text-base">📝</span>
+            <span>Mock Tests</span>
+          </button>
+          <button data-route="daily" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+            <span class="text-base">⏱️</span>
+            <span>Daily Planner</span>
+          </button>
+          <button data-route="mistakes" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+            <span class="text-base">📓</span>
+            <span>Mistake Notebook</span>
+          </button>
+          <button data-route="analytics" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+            <span class="text-base">📈</span>
+            <span>Analytics & Streak</span>
+          </button>
+          <button data-route="backup" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+            <span class="text-base">💾</span>
+            <span>Backup & Sync</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Dark Mode Toggle -->
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800">
+        <button id="dark-mode-toggle" type="button" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold transition">
+          <span class="flex items-center gap-2">
+            <span id="dark-mode-icon">🌙</span>
+            <span>Dark Mode</span>
+          </span>
+          <span id="dark-mode-pill" class="text-xs px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Off</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Workspace -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+      <!-- ==================== ROUTE 1: DASHBOARD ==================== -->
+      <section id="route-dashboard" class="route-section space-y-6 animate-fade-in">
+        <!-- Exam Hero Header -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">
+                  Active Exam Mission
+                </span>
+                <span id="dash-exam-date-label" class="text-xs text-slate-500 dark:text-slate-400"></span>
+              </div>
+              <h1 id="dash-exam-name" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Competitive Exam Target</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                Flexible scoring & mastery command center — works with any exam format & marking scheme.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button id="open-goal-modal-btn" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition">
+                ✏️ Edit Exam Goal
+              </button>
+              <button data-jump="mocks" type="button" class="jump-btn px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-sm font-semibold transition">
+                + Log Mock Test
+              </button>
+            </div>
+          </div>
+
+          <!-- Top KPI Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 mt-5">
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+              <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Days Left</div>
+              <div id="kpi-days-left" class="text-xl sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white">—</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Countdown</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+              <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Latest Score</div>
+              <div id="kpi-latest-score" class="text-xl sm:text-2xl font-extrabold mt-1 text-indigo-600 dark:text-indigo-400">0</div>
+              <div id="kpi-target-max" class="text-[11px] text-slate-400 mt-0.5">Target — / —</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+              <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Gap to Target</div>
+              <div id="kpi-gap-target" class="text-xl sm:text-2xl font-extrabold mt-1 text-amber-600 dark:text-amber-400">+0</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Points remaining</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+              <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Syllabus Mastery</div>
+              <div id="kpi-mastery" class="text-xl sm:text-2xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">0%</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Stages & revisions</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+              <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Total XP Earned</div>
+              <div id="kpi-xp" class="text-xl sm:text-2xl font-extrabold mt-1 text-violet-600 dark:text-violet-400">0 XP</div>
+              <div id="kpi-level" class="text-[11px] text-slate-400 mt-0.5">Level 1 Scholar</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+              <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Active Streak</div>
+              <div id="kpi-streak" class="text-xl sm:text-2xl font-extrabold mt-1 text-orange-500">0d</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Consecutive days</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle Grid: Today's Tasks & Due Revisions -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Today's Execution Card -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-lg font-bold">Today's Execution</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Complete tasks to earn +25 XP each & build your streak</p>
+                </div>
+                <button data-jump="daily" type="button" class="jump-btn text-xs font-semibold px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition">
+                  Open Planner →
+                </button>
+              </div>
+              <div id="dash-tasks-list" class="space-y-2.5 max-h-72 overflow-y-auto custom-scrollbar pr-1"></div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span id="dash-task-summary">0 of 0 completed</span>
+              <span class="font-semibold text-indigo-600 dark:text-indigo-400">+25 XP / task</span>
+            </div>
+          </div>
+
+          <!-- Due Revisions & Subject Mastery -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-lg font-bold">Revision Queue & Mastery</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Each revision pass awards +40 XP (including custom 4th/5th+ stages)</p>
+                </div>
+                <button data-jump="planner-rev" type="button" class="jump-btn text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition">
+                  All Revisions →
+                </button>
+              </div>
+              <div id="dash-revisions-list" class="space-y-2.5 max-h-44 overflow-y-auto custom-scrollbar pr-1 mb-4"></div>
+              <div class="space-y-2.5">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Subject Mastery Breakdown</div>
+                <div id="dash-subject-bars" class="space-y-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ROUTE 2: SUBJECTS & SYLLABUS ==================== -->
+      <section id="route-syllabus" class="route-section hidden space-y-6 animate-fade-in">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <h1 class="text-2xl font-extrabold">Subjects & Chapter Tracker</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400">
+                Track study stages, 3 default revisions (Revision 1–3), and add unlimited custom revisions (+ Add Revision) per chapter.
+              </p>
+            </div>
+            <div class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-violet-50 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300">
+              ⚡ +40 XP per Revision Check
+            </div>
+          </div>
+
+          <!-- Add Subject Form -->
+          <form id="add-subject-form" class="flex flex-col sm:flex-row gap-3">
+            <input id="new-subject-name" type="text" required placeholder="New Subject Name (e.g., Physics, Organic Chemistry, Quantitative Aptitude...)" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div class="flex items-center gap-2">
+              <label for="new-subject-color" class="text-xs font-medium text-slate-500 dark:text-slate-400">Color</label>
+              <input id="new-subject-color" type="color" value="#4f46e5" class="h-10 w-14 rounded-xl cursor-pointer border border-slate-200 dark:border-slate-700 bg-transparent p-0.5" />
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shrink-0">
+              + Add Subject
+            </button>
+          </form>
+        </div>
+
+        <!-- Subject Tabs & Chapters Container -->
+        <div id="subjects-container" class="space-y-6"></div>
+      </section>
+
+      <!-- ==================== ROUTE 3: REVISION PLANNER ==================== -->
+      <section id="route-planner-rev" class="route-section hidden space-y-6 animate-fade-in">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+            <div>
+              <h1 class="text-2xl font-extrabold">Spaced-Repetition Revision Planner</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400">
+                Includes default Revision 1–3 stages plus any custom 4th, 5th+ revisions you added to chapters.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-semibold">
+              <span id="rev-due-count" class="px-3 py-1.5 rounded-full bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">0 Due</span>
+              <span id="rev-done-count" class="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">0 Done</span>
+            </div>
+          </div>
+
+          <div id="revision-queue-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ==================== ROUTE 4: MOCK TESTS ==================== -->
+      <section id="route-mocks" class="route-section hidden space-y-6 animate-fade-in">
+        <!-- Mock Test Form -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div class="mb-5">
+            <h1 class="text-2xl font-extrabold">Mock Test Tracker (Any Competitive Exam)</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              No hardcoded NEET limits—set any max marks, add or customize subject score rows, and log Correct, Wrong & Unattempted questions.
+            </p>
+          </div>
+
+          <form id="mock-test-form" class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="lg:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Test Name</label>
+                <input id="mock-name" type="text" required placeholder="e.g., Full Syllabus Mock #1 / UPSC GS Paper 1 / GATE Mock" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Test Date</label>
+                <input id="mock-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Total Max Marks (Any Exam)</label>
+                <input id="mock-max-marks" type="number" min="1" step="any" value="300" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <!-- Subject-wise Scores Builder -->
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Subject-Wise Score Breakdown</div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400">Total scored can auto-sum from subjects or be adjusted freely</div>
+                </div>
+                <button id="add-mock-subject-row-btn" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-semibold hover:bg-indigo-200 dark:hover:bg-indigo-900 transition">
+                  + Add Subject Row
+                </button>
+              </div>
+              <div id="mock-subject-rows" class="space-y-2.5"></div>
+              <div class="pt-2 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 text-sm">
+                <div class="flex items-center gap-3">
+                  <span class="font-semibold text-slate-700 dark:text-slate-200">Total Marks Scored:</span>
+                  <input id="mock-total-scored" type="number" step="any" value="0" required class="w-28 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-bold text-indigo-600 dark:text-indigo-400 text-sm" />
+                </div>
+                <div id="mock-live-summary" class="text-xs text-slate-500 dark:text-slate-400">
+                  Accuracy: 0% • Total Qs: 0
+                </div>
+              </div>
+            </div>
+
+            <!-- Question Counts: Correct / Wrong / Unattempted -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1">Correct Questions</label>
+                <input id="mock-correct-qs" type="number" min="0" value="0" required class="mock-q-input w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-rose-700 dark:text-rose-400 mb-1">Wrong Questions</label>
+                <input id="mock-wrong-qs" type="number" min="0" value="0" required class="mock-q-input w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Unattempted Questions</label>
+                <input id="mock-unattempted-qs" type="number" min="0" value="0" required class="mock-q-input w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-3">
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition">
+                Save Attempted Mock Test (+60 XP)
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Attempted Mock Tests Expandable List -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-lg font-bold">Attempted Mock Tests</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Click any mock test card to expand full marks, accuracy, right/wrong/unattempted counts & subject breakdown</p>
+            </div>
+            <span id="mock-count-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0 Tests</span>
+          </div>
+          <div id="mock-tests-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ==================== ROUTE 5: DAILY PLANNER ==================== -->
+      <section id="route-daily" class="route-section hidden space-y-6 animate-fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Task Creator & Checklist -->
+          <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-5">
+            <div>
+              <h1 class="text-2xl font-extrabold">Daily Planner</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Plan focused study blocks. Completing a task awards +25 XP and updates your streak.</p>
+            </div>
+
+            <form id="add-task-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-4">
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Subject / Tag</label>
+                <input id="task-subject" type="text" list="subject-datalist" required placeholder="e.g., Physics" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <datalist id="subject-datalist"></datalist>
+              </div>
+              <div class="sm:col-span-5">
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Study Task</label>
+                <input id="task-title" type="text" required placeholder="e.g., Solve 25 conceptual questions" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="sm:col-span-3 flex flex-col justify-end">
+                <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+                  + Add Task
+                </button>
+              </div>
+            </form>
+
+            <div id="daily-tasks-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Focus Timer Card -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+            <div>
+              <h2 class="text-lg font-bold">Focus Timer</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Stay locked in for deep problem solving</p>
+              <div class="my-6 text-center py-6 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                <div id="focus-timer-display" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400 tabular-nums">
+                  25:00
+                </div>
+                <div id="focus-timer-status" class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-2">Ready to focus</div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 mb-4">
+                <button data-mins="25" type="button" class="preset-min-btn py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">25m</button>
+                <button data-mins="45" type="button" class="preset-min-btn py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">45m</button>
+                <button data-mins="60" type="button" class="preset-min-btn py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">60m</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button id="focus-start-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">
+                Start
+              </button>
+              <button id="focus-reset-btn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold transition">
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ROUTE 6: MISTAKE NOTEBOOK ==================== -->
+      <section id="route-mistakes" class="route-section hidden space-y-6 animate-fade-in">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div class="mb-5">
+            <h1 class="text-2xl font-extrabold">Mistake Notebook</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              Log conceptual, formula, calculation, or silly mistakes—write your takeaway <strong>OR</strong> snap/attach a photo of the question & solution, and click any card to expand.
+            </p>
+          </div>
+
+          <form id="mistake-form" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Subject</label>
+                <input id="mistake-subject" type="text" list="subject-datalist" required placeholder="e.g., Physics" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Mistake Type</label>
+                <select id="mistake-type" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="Concept Mistake">Concept Mistake</option>
+                  <option value="Formula Mistake">Formula Mistake</option>
+                  <option value="Calculation Mistake">Calculation Mistake</option>
+                  <option value="Silly Mistake">Silly Mistake</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Revise On</label>
+                <input id="mistake-revise-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Question / Concept Summary</label>
+              <input id="mistake-question" type="text" required placeholder="e.g., Surface Charge Density & Gauss Law Trap" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <!-- Approach Text OR Photo Capture -->
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Correct Approach / Key Takeaway</label>
+                <textarea id="mistake-approach" rows="2" placeholder="Write the right method or takeaway (e.g., σ = Q / A; check whether area is curved or total surface)..." class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <div class="h-px flex-1 bg-slate-200 dark:bg-slate-700"></div>
+                <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">OR</span>
+                <div class="h-px flex-1 bg-slate-200 dark:bg-slate-700"></div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                    <span>📷 Take Photo / Upload Image</span>
+                    <input id="mistake-photo-input" type="file" accept="image/*" capture="environment" class="hidden" />
+                  </label>
+                  <button id="clear-mistake-photo-btn" type="button" class="hidden px-3 py-2 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-200 transition">
+                    Remove Photo
+                  </button>
+                </div>
+                <span id="mistake-photo-status" class="text-xs text-slate-500 dark:text-slate-400">No photo attached</span>
+              </div>
+
+              <div id="mistake-photo-preview-wrap" class="hidden pt-2">
+                <img id="mistake-photo-preview" src="" alt="Attached mistake preview" class="max-h-52 rounded-xl border border-slate-200 dark:border-slate-700 object-contain bg-white dark:bg-slate-900 p-1" />
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition">
+                Save to Mistake Notebook (+30 XP)
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Logged Mistakes Expandable Cards -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold">Logged Mistakes</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Click any mistake card to expand full details, approach, and attached photo</p>
+            </div>
+            <select id="mistake-filter-type" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+              <option value="ALL">All Mistake Types</option>
+              <option value="Concept Mistake">Concept Mistake</option>
+              <option value="Formula Mistake">Formula Mistake</option>
+              <option value="Calculation Mistake">Calculation Mistake</option>
+              <option value="Silly Mistake">Silly Mistake</option>
+            </select>
+          </div>
+          <div id="mistakes-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ==================== ROUTE 7: ANALYTICS & STREAK ==================== -->
+      <section id="route-analytics" class="route-section hidden space-y-6 animate-fade-in">
+        <!-- XP & Streak Summary -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total XP & Rank</div>
+            <div id="analytics-xp-value" class="text-3xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">0 XP</div>
+            <div id="analytics-xp-progress-text" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Level 1 • 0 / 200 XP to next level</div>
+            <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 mt-3 overflow-hidden">
+              <div id="analytics-xp-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Current Consistency Streak</div>
+            <div id="analytics-streak-value" class="text-3xl font-extrabold text-amber-500 mt-1">0 Days</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Calculated from consecutive active calendar days</div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+            <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Active Days Logged</div>
+            <div id="analytics-active-days" class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">0 Days</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tasks, revisions, mocks & mistake logs</div>
+          </div>
+        </div>
+
+        <!-- Weekly Consistency Graph (Mon - Sun with Previous / Next Week Navigation) -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold">Weekly Consistency Graph (Mon – Sun)</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400">
+                Calendar weeks start on Monday after Sunday. Navigate between past weeks and the current week.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="prev-week-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">
+                ← Previous Week
+              </button>
+              <span id="week-range-label" class="px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
+                This Week
+              </span>
+              <button id="next-week-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed">
+                Next Week →
+              </button>
+              <button id="jump-this-week-btn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition">
+                This Week
+              </button>
+            </div>
+          </div>
+
+          <!-- 7-Day Grid (Mon - Sun) -->
+          <div id="weekly-graph-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ==================== ROUTE 8: BACKUP & SYNC ==================== -->
+      <section id="route-backup" class="route-section hidden space-y-6 animate-fade-in">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-6">
+          <div>
+            <h1 class="text-2xl font-extrabold">Backup & Workspace Data</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              All data is stored offline in your browser's localStorage. Export a JSON backup, reload demo data, or start fresh.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-4">
+              <div>
+                <div class="font-bold text-sm">Export JSON Backup</div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Download a snapshot of your exam goal, subjects, mocks, tasks, mistakes & XP.</p>
+              </div>
+              <button id="export-json-btn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                ⬇️ Export Backup (.json)
+              </button>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-4">
+              <div>
+                <div class="font-bold text-sm">Reload Demo Data</div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Restore realistic sample subjects, custom revisions, mock tests, tasks, and mistake entries.</p>
+              </div>
+              <button id="reload-demo-btn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                🔄 Reload Demo Data
+              </button>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-4">
+              <div>
+                <div class="font-bold text-sm text-rose-600 dark:text-rose-400">Start Fresh / Clear All Data</div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Wipe all stored data cleanly to start your own exam workspace from zero.</p>
+              </div>
+              <button id="start-fresh-btn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+                🗑️ Start Fresh / Clear All Data
+              </button>
+            </div>
+          </div>
+
+          <!-- Inline confirmation panel (no native confirm() / alert()) -->
+          <div id="clear-confirm-box" class="hidden p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="text-xs sm:text-sm font-semibold text-rose-800 dark:text-rose-200">
+              Are you sure you want to clear all saved data and start fresh? This cannot be undone.
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="confirm-clear-yes" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">
+                Yes, Clear Everything
+              </button>
+              <button id="confirm-clear-no" type="button" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== EDIT EXAM GOAL MODAL ==================== -->
+  <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 shadow-xl space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">Configure Target Exam</h3>
+        <button id="close-goal-modal-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <form id="goal-form" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Exam Name (Any Exam)</label>
+          <input id="goal-exam-name" type="text" required placeholder="e.g., JEE / NEET / GATE / CUET / UPSC / CAT" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Target Exam Date</label>
+          <input id="goal-exam-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Target Score</label>
+            <input id="goal-target-score" type="number" step="any" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Max Marks</label>
+            <input id="goal-max-marks" type="number" min="1" step="any" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button id="cancel-goal-modal-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Save Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'lifetrack_2_command_center_v1';
+
+      // Helper to format YYYY-MM-DD in local time
+      function toLocalDateStr(dateObj = new Date()) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function addDaysStr(dateStr, deltaDays) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d + deltaDays);
+        return toLocalDateStr(dt);
+      }
+
+      function getMondayOfWeek(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        const day = dt.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        dt.setDate(dt.getDate() + diffToMonday);
+        return toLocalDateStr(dt);
+      }
+
+      function formatShortDate(dateStr) {
+        if (!dateStr) return '';
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        const colors = {
+          info: 'bg-slate-900 text-white dark:bg-white dark:text-slate-900',
+          success: 'bg-emerald-600 text-white',
+          warn: 'bg-amber-600 text-white',
+        };
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 animate-fade-in ${colors[type] || colors.info}`;
+        el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 2600);
+      }
+
+      // Seed Data Generator
+      function createDemoData() {
+        const today = toLocalDateStr(new Date());
+        const futureExam = addDaysStr(today, 145);
+        return {
+          darkMode: false,
+          activeRoute: 'dashboard',
+          weekOffset: 0, // 0 = current Mon-Sun week, -1 = previous week, etc.
+          xp: 230,
+          goal: {
+            examName: 'National Competitive Exam 2027',
+            examDate: futureExam,
+            targetScore: 255,
+            maxMarks: 300,
+          },
+          subjects: [
+            {
+              id: 'sub-phy',
+              name: 'Physics',
+              color: '#4f46e5',
+              chapters: [
+                {
+                  id: 'ch-1',
+                  title: 'Units & Measurements',
+                  studied: true,
+                  revisions: [
+                    { id: 'r1', label: 'Revision 1', done: true, dueDate: addDaysStr(today, -5) },
+                    { id: 'r2', label: 'Revision 2', done: true, dueDate: addDaysStr(today, -1) },
+                    { id: 'r3', label: 'Revision 3', done: false, dueDate: today },
+                  ],
+                },
+                {
+                  id: 'ch-2',
+                  title: 'Electrostatics & Gauss Law',
+                  studied: true,
+                  revisions: [
+                    { id: 'r4', label: 'Revision 1', done: true, dueDate: addDaysStr(today, -3) },
+                    { id: 'r5', label: 'Revision 2', done: false, dueDate: today },
+                    { id: 'r6', label: 'Revision 3', done: false, dueDate: addDaysStr(today, 4) },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'sub-chem',
+              name: 'Chemistry',
+              color: '#0d9488',
+              chapters: [
+                {
+                  id: 'ch-3',
+                  title: 'Chemical Thermodynamics',
+                  studied: false,
+                  revisions: [
+                    { id: 'r7', label: 'Revision 1', done: false, dueDate: today },
+                    { id: 'r8', label: 'Revision 2', done: false, dueDate: addDaysStr(today, 3) },
+                    { id: 'r9', label: 'Revision 3', done: false, dueDate: addDaysStr(today, 7) },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'sub-bio',
+              name: 'Biology / Core Science',
+              color: '#16a34a',
+              chapters: [
+                {
+                  id: 'ch-4',
+                  title: 'Cell Cycle & Division',
+                  studied: true,
+                  revisions: [
+                    { id: 'r10', label: 'Revision 1', done: true, dueDate: addDaysStr(today, -2) },
+                    { id: 'r11', label: 'Revision 2', done: false, dueDate: addDaysStr(today, 1) },
+                    { id: 'r12', label: 'Revision 3', done: false, dueDate: addDaysStr(today, 6) },
+                  ],
+                },
+              ],
+            },
+          ],
+          mocks: [
+            {
+              id: 'mock-1',
+              name: 'All-India Full Mock #1',
+              date: addDaysStr(today, -2),
+              maxMarks: 300,
+              scored: 214,
+              correctQs: 58,
+              wrongQs: 12,
+              unattemptedQs: 5,
+              subjects: [
+                { name: 'Physics', scored: 72, max: 100 },
+                { name: 'Chemistry', scored: 70, max: 100 },
+                { name: 'Core Science', scored: 72, max: 100 },
+              ],
+            },
+            {
+              id: 'mock-2',
+              name: 'Part Syllabus Test #2',
+              date: addDaysStr(today, -8),
+              maxMarks: 200,
+              scored: 148,
+              correctQs: 40,
+              wrongQs: 8,
+              unattemptedQs: 2,
+              subjects: [
+                { name: 'Physics', scored: 76, max: 100 },
+                { name: 'Chemistry', scored: 72, max: 100 },
+              ],
+            },
+          ],
+          tasks: [
+            { id: 't-1', subject: 'Physics', title: 'Solve 25 conceptual questions on Electrostatics', done: true, date: today },
+            { id: 't-2', subject: 'Chemistry', title: 'Practice 20 numericals on Enthalpy & Entropy', done: false, date: today },
+            { id: 't-3', subject: 'Physics', title: 'Review error log before evening test', done: false, date: addDaysStr(today, -1) },
+            { id: 't-4', subject: 'Core Science', title: 'Summarize mitosis & meiosis checkpoints', done: true, date: addDaysStr(today, -2) },
+          ],
+          mistakes: [
+            {
+              id: 'm-1',
+              subject: 'Physics',
+              type: 'Concept Mistake',
+              reviseOn: today,
+              question: 'Surface Charge Density (σ) on Hollow vs Solid Conductor',
+              approach: 'σ = Q / A. Always verify the exact surface area A contributing to the charge distribution and whether excess charge resides on the outer surface.',
+              photoData: '',
+            },
+            {
+              id: 'm-2',
+              subject: 'Chemistry',
+              type: 'Formula Mistake',
+              reviseOn: addDaysStr(today, 2),
+              question: 'Gibbs Free Energy Sign Convention at Spontaneity Threshold',
+              approach: 'ΔG = ΔH − TΔS (with T in Kelvin). Negative ΔG indicates spontaneity at constant T and P.',
+              photoData: '',
+            },
+          ],
+          activityLog: {
+            [today]: 4,
+            [addDaysStr(today, -1)]: 2,
+            [addDaysStr(today, -2)]: 3,
+            [addDaysStr(today, -8)]: 2,
+          },
+        };
+      }
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return { ...createDemoData(), ...parsed };
+          }
+        } catch (err) {
+          console.error('Failed to load state:', err);
+        }
+        const fresh = createDemoData();
+        saveState(fresh);
+        return fresh;
+      }
+
+      function saveState(nextState = state) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+        } catch (err) {
+          console.error('Failed to save state:', err);
+          showToast('Storage warning: image may exceed localStorage quota', 'warn');
+        }
+      }
+
+      function recordActivity(dateStr = toLocalDateStr(), count = 1) {
+        if (!state.activityLog || typeof state.activityLog !== 'object') {
+          state.activityLog = {};
+        }
+        state.activityLog[dateStr] = (state.activityLog[dateStr] || 0) + count;
+      }
+
+      function awardXP(amount, label = '') {
+        state.xp = Math.max(0, (Number(state.xp) || 0) + amount);
+        recordActivity(toLocalDateStr(), 1);
+        saveState();
+        if (label) {
+          showToast(`+${amount} XP — ${label}`, 'success');
+        }
+      }
+
+      // Streak calculation based on consecutive calendar days with activity
+      function calculateStreak() {
+        const log = state.activityLog || {};
+        const today = toLocalDateStr();
+        const yesterday = addDaysStr(today, -1);
+
+        let cursor = null;
+        if ((log[today] || 0) > 0) {
+          cursor = today;
+        } else if ((log[yesterday] || 0) > 0) {
+          cursor = yesterday;
+        } else {
+          return 0;
+        }
+
+        let streak = 0;
+        while ((log[cursor] || 0) > 0) {
+          streak += 1;
+          cursor = addDaysStr(cursor, -1);
+        }
+        return streak;
+      }
+
+      function getChapterProgress(ch) {
+        const revs = Array.isArray(ch.revisions) ? ch.revisions : [];
+        const totalUnits = 1 + revs.length; // 1 for studied + each revision stage
+        const completedUnits = (ch.studied ? 1 : 0) + revs.filter((r) => r.done).length;
+        return totalUnits > 0 ? Math.round((completedUnits / totalUnits) * 100) : 0;
+      }
+
+      function getOverallMastery() {
+        let totalPct = 0;
+        let chCount = 0;
+        for (const sub of state.subjects || []) {
+          for (const ch of sub.chapters || []) {
+            totalPct += getChapterProgress(ch);
+            chCount += 1;
+          }
+        }
+        return chCount > 0 ? Math.round(totalPct / chCount) : 0;
+      }
+
+      // Theme handling
+      function applyTheme() {
+        const html = document.documentElement;
+        if (state.darkMode) {
+          html.classList.add('dark');
+        } else {
+          html.classList.remove('dark');
+        }
+        const icon = document.getElementById('dark-mode-icon');
+        const pill = document.getElementById('dark-mode-pill');
+        if (icon) icon.textContent = state.darkMode ? '☀️' : '🌙';
+        if (pill) pill.textContent = state.darkMode ? 'On' : 'Off';
+      }
+
+      // Navigation handling
+      function setRoute(routeName) {
+        state.activeRoute = routeName;
+        saveState();
+
+        document.querySelectorAll('.route-section').forEach((sec) => {
+          sec.classList.add('hidden');
+        });
+        const activeSec = document.getElementById(`route-${routeName}`);
+        if (activeSec) activeSec.classList.remove('hidden');
+
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const isMatch = btn.dataset.route === routeName;
+          btn.className = `nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left ${
+            isMatch
+              ? 'bg-indigo-600 text-white shadow-xs font-semibold'
+              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`;
+        });
+
+        // Close mobile sidebar
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (sidebar) sidebar.classList.add('-translate-x-full');
+        if (backdrop) backdrop.classList.add('hidden');
+
+        renderAll();
+      }
+
+      // Render Badges & Sidebar
+      function renderChrome() {
+        const streak = calculateStreak();
+        const xp = Number(state.xp) || 0;
+        const level = Math.floor(xp / 200) + 1;
+
+        const mStreak = document.getElementById('mobile-streak-badge');
+        const mXp = document.getElementById('mobile-xp-badge');
+        const sStreak = document.getElementById('sidebar-streak-text');
+        const sXp = document.getElementById('sidebar-xp-text');
+
+        if (mStreak) mStreak.textContent = `🔥 ${streak}d`;
+        if (mXp) mXp.textContent = `⚡ ${xp} XP`;
+        if (sStreak) sStreak.innerHTML = `🔥 <span>${streak} ${streak === 1 ? 'Day' : 'Days'}</span>`;
+        if (sXp) sXp.textContent = `⚡ ${xp} XP • Lv.${level}`;
+
+        // Count pending revisions
+        let pendingRevs = 0;
+        for (const sub of state.subjects || []) {
+          for (const ch of sub.chapters || []) {
+            for (const r of ch.revisions || []) {
+              if (!r.done) pendingRevs += 1;
+            }
+          }
+        }
+        const navRevBadge = document.getElementById('nav-rev-badge');
+        if (navRevBadge) navRevBadge.textContent = String(pendingRevs);
+
+        // Populate subject datalist
+        const datalist = document.getElementById('subject-datalist');
+        if (datalist) {
+          datalist.innerHTML = (state.subjects || [])
+            .map((s) => `<option value="${escapeHtml(s.name)}"></option>`)
+            .join('');
+        }
+      }
+
+      // Render Dashboard
+      function renderDashboard() {
+        const goal = state.goal || {};
+        document.getElementById('dash-exam-name').textContent = goal.examName || 'Competitive Exam';
+        document.getElementById('dash-exam-date-label').textContent = goal.examDate
+          ? `Exam Date: ${formatShortDate(goal.examDate)}`
+          : 'No exam date set';
+
+        // Days left
+        let daysText = '—';
+        if (goal.examDate) {
+          const [y, m, d] = goal.examDate.split('-').map(Number);
+          const targetDt = new Date(y, m - 1, d);
+          const now = new Date();
+          const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const diff = Math.ceil((targetDt - todayMidnight) / (1000 * 60 * 60 * 24));
+          daysText = diff >= 0 ? `${diff}d` : 'Done';
+        }
+        document.getElementById('kpi-days-left').textContent = daysText;
+
+        const latestMock = (state.mocks || [])[0];
+        const latestScore = latestMock ? Number(latestMock.scored) : 0;
+        const targetScore = Number(goal.targetScore) || 0;
+        const maxMarks = Number(goal.maxMarks) || 100;
+        const gap = Math.max(0, targetScore - latestScore);
+
+        document.getElementById('kpi-latest-score').textContent = String(latestScore);
+        document.getElementById('kpi-target-max').textContent = `Target ${targetScore} / ${maxMarks}`;
+        document.getElementById('kpi-gap-target').textContent = gap > 0 ? `+${gap}` : '0';
+
+        const mastery = getOverallMastery();
+        document.getElementById('kpi-mastery').textContent = `${mastery}%`;
+
+        const xp = Number(state.xp) || 0;
+        const level = Math.floor(xp / 200) + 1;
+        document.getElementById('kpi-xp').textContent = `${xp} XP`;
+        document.getElementById('kpi-level').textContent = `Level ${level}`;
+        document.getElementById('kpi-streak').textContent = `${calculateStreak()}d`;
+
+        // Dashboard tasks
+        const today = toLocalDateStr();
+        const todayTasks = (state.tasks || []).filter((t) => t.date === today);
+        const displayTasks = todayTasks.length > 0 ? todayTasks : (state.tasks || []).slice(0, 4);
+        const doneCount = displayTasks.filter((t) => t.done).length;
+        document.getElementById('dash-task-summary').textContent = `${doneCount} of ${displayTasks.length} tasks done`;
+
+        const tasksWrap = document.getElementById('dash-tasks-list');
+        if (displayTasks.length === 0) {
+          tasksWrap.innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">No tasks yet. Add one in Daily Planner.</div>`;
+        } else {
+          tasksWrap.innerHTML = displayTasks
+            .map(
+              (t) => `
+              <button data-task-id="${t.id}" type="button" class="toggle-task-btn w-full flex items-center justify-between gap-3 p-3 rounded-xl border text-left transition ${
+                t.done
+                  ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/50'
+                  : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+              }">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold ${
+                    t.done
+                      ? 'bg-emerald-600 text-white'
+                      : 'border border-slate-300 dark:border-slate-600 text-transparent'
+                  }">✓</span>
+                  <div class="truncate">
+                    <div class="text-sm font-semibold truncate ${t.done ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(t.subject)}</div>
+                  </div>
+                </div>
+                <span class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">${t.done ? 'Done' : '+25 XP'}</span>
+              </button>
+            `
+            )
+            .join('');
+        }
+
+        // Dashboard upcoming revisions
+        const upcomingRevs = [];
+        for (const sub of state.subjects || []) {
+          for (const ch of sub.chapters || []) {
+            for (const r of ch.revisions || []) {
+              if (!r.done) {
+                upcomingRevs.push({
+                  subId: sub.id,
+                  chId: ch.id,
+                  revId: r.id,
+                  subjectName: sub.name,
+                  chapterTitle: ch.title,
+                  label: r.label,
+                  dueDate: r.dueDate,
+                });
+              }
+            }
+          }
+        }
+
+        const revWrap = document.getElementById('dash-revisions-list');
+        if (upcomingRevs.length === 0) {
+          revWrap.innerHTML = `<div class="text-xs text-emerald-600 dark:text-emerald-400 font-medium py-3">All revision stages completed!</div>`;
+        } else {
+          revWrap.innerHTML = upcomingRevs
+            .slice(0, 3)
+            .map(
+              (item) => `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold truncate">${escapeHtml(item.chapterTitle)} <span class="text-indigo-600 dark:text-indigo-400">• ${escapeHtml(item.label)}</span></div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(item.subjectName)} • Due ${formatShortDate(item.dueDate)}</div>
+                </div>
+                <button data-sub="${item.subId}" data-ch="${item.chId}" data-rev="${item.revId}" type="button" class="complete-rev-btn px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold shrink-0">
+                  +40 XP
+                </button>
+              </div>
+            `
+            )
+            .join('');
+        }
+
+        // Subject mastery bars
+        const barsWrap = document.getElementById('dash-subject-bars');
+        barsWrap.innerHTML = (state.subjects || [])
+          .map((sub) => {
+            const chs = sub.chapters || [];
+            const pct = chs.length
+              ? Math.round(chs.reduce((acc, c) => acc + getChapterProgress(c), 0) / chs.length)
+              : 0;
+            return `
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1">
+                  <span>${escapeHtml(sub.name)}</span>
+                  <span class="text-slate-500 dark:text-slate-400">${pct}%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color: ${escapeHtml(sub.color || '#4f46e5')}"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // Render Subjects & Syllabus (with 3 default revisions + "+ Add Revision" button for 4th, 5th+)
+      function renderSyllabus() {
+        const container = document.getElementById('subjects-container');
+        if (!state.subjects || state.subjects.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              No subjects added yet. Add your first subject above to start tracking chapters and revisions.
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = state.subjects
+          .map((sub) => {
+            const chs = sub.chapters || [];
+            const subPct = chs.length
+              ? Math.round(chs.reduce((acc, c) => acc + getChapterProgress(c), 0) / chs.length)
+              : 0;
+
+            return `
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color: ${escapeHtml(sub.color || '#4f46e5')}"></span>
+                    <h2 class="text-lg font-extrabold">${escapeHtml(sub.name)}</h2>
+                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${subPct}% Mastery</span>
+                  </div>
+                  <button data-sub-id="${sub.id}" type="button" class="delete-subject-btn self-start sm:self-auto text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">
+                    Delete Subject
+                  </button>
+                </div>
+
+                <!-- Add Chapter Row -->
+                <form data-sub-id="${sub.id}" class="add-chapter-form flex flex-col sm:flex-row gap-2.5">
+                  <input type="text" required placeholder="Add chapter to ${escapeHtml(sub.name)}..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:opacity-95 text-white text-xs font-semibold shrink-0">
+                    + Add Chapter
+                  </button>
+                </form>
+
+                <!-- Chapters List -->
+                <div class="space-y-3">
+                  ${
+                    chs.length === 0
+                      ? `<div class="text-xs text-slate-400 py-3">No chapters added yet under ${escapeHtml(sub.name)}.</div>`
+                      : chs
+                          .map((ch) => {
+                            const pct = getChapterProgress(ch);
+                            const revs = ch.revisions || [];
+                            return `
+                              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                  <div class="flex items-center gap-2.5">
+                                    <button data-sub="${sub.id}" data-ch="${ch.id}" type="button" class="toggle-studied-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+                                      ch.studied
+                                        ? 'bg-emerald-600 border-emerald-600 text-white'
+                                        : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300'
+                                    }">
+                                      ${ch.studied ? '✓ Studied' : 'Mark Studied'}
+                                    </button>
+                                    <span class="font-bold text-sm sm:text-base">${escapeHtml(ch.title)}</span>
+                                  </div>
+                                  <div class="flex items-center gap-2">
+                                    <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">${pct}%</span>
+                                    <button data-sub="${sub.id}" data-ch="${ch.id}" type="button" class="delete-chapter-btn text-xs text-slate-400 hover:text-rose-600 px-1.5 py-0.5">✕</button>
+                                  </div>
+                                </div>
+
+                                <!-- Revision Pills (3 defaults + custom 4th, 5th+ + "+ Add Revision") -->
+                                <div class="flex flex-wrap items-center gap-2">
+                                  ${revs
+                                    .map(
+                                      (r) => `
+                                      <button data-sub="${sub.id}" data-ch="${ch.id}" data-rev="${r.id}" type="button" title="Toggle ${escapeHtml(r.label)}" class="complete-rev-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                                        r.done
+                                          ? 'bg-emerald-100 dark:bg-emerald-900/40 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200'
+                                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-500'
+                                      }">
+                                        <span>${r.done ? '✓' : '○'}</span>
+                                        <span>${escapeHtml(r.label)}</span>
+                                      </button>
+                                    `
+                                    )
+                                    .join('')}
+
+                                  <button data-sub="${sub.id}" data-ch="${ch.id}" type="button" class="add-custom-rev-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition">
+                                    + Add Revision
+                                  </button>
+                                </div>
+                              </div>
+                            `;
+                          })
+                          .join('')
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // Render Revision Planner
+      function renderRevisionPlanner() {
+        const list = document.getElementById('revision-queue-list');
+        const allRevs = [];
+        for (const sub of state.subjects || []) {
+          for (const ch of sub.chapters || []) {
+            for (const r of ch.revisions || []) {
+              allRevs.push({
+                subId: sub.id,
+                chId: ch.id,
+                revId: r.id,
+                subjectName: sub.name,
+                chapterTitle: ch.title,
+                label: r.label,
+                dueDate: r.dueDate,
+                done: Boolean(r.done),
+              });
+            }
+          }
+        }
+
+        const dueCount = allRevs.filter((x) => !x.done).length;
+        const doneCount = allRevs.filter((x) => x.done).length;
+        document.getElementById('rev-due-count').textContent = `${dueCount} Pending`;
+        document.getElementById('rev-done-count').textContent = `${doneCount} Completed`;
+
+        if (allRevs.length === 0) {
+          list.innerHTML = `<div class="text-sm text-slate-400 py-6 text-center">No revisions scheduled yet.</div>`;
+          return;
+        }
+
+        list.innerHTML = allRevs
+          .map(
+            (item) => `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border ${
+              item.done
+                ? 'bg-emerald-50/40 dark:bg-emerald-950/15 border-emerald-200/70 dark:border-emerald-900/40'
+                : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'
+            }">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-sm">${escapeHtml(item.chapterTitle)}</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300">${escapeHtml(item.label)}</span>
+                  <span class="text-xs text-slate-500 dark:text-slate-400">• ${escapeHtml(item.subjectName)}</span>
+                </div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Scheduled: ${formatShortDate(item.dueDate)}</div>
+              </div>
+              <button data-sub="${item.subId}" data-ch="${item.chId}" data-rev="${item.revId}" type="button" class="complete-rev-btn px-4 py-2 rounded-xl text-xs font-semibold transition ${
+                item.done
+                  ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200'
+                  : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+              }">
+                ${item.done ? '✓ Completed' : 'Complete (+40 XP)'}
+              </button>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      // Render Mock Test Subject Builder Rows
+      function renderMockSubjectRows(rows = [
+        { name: 'Physics', scored: 0, max: 100 },
+        { name: 'Chemistry', scored: 0, max: 100 },
+        { name: 'Mathematics / Biology', scored: 0, max: 100 },
+      ]) {
+        const wrap = document.getElementById('mock-subject-rows');
+        wrap.innerHTML = rows
+          .map(
+            (r, idx) => `
+            <div class="mock-sub-row grid grid-cols-12 gap-2 items-center">
+              <input type="text" value="${escapeHtml(r.name)}" placeholder="Subject name" class="mock-sub-name col-span-6 sm:col-span-6 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm" />
+              <input type="number" step="any" value="${r.scored}" placeholder="Scored" class="mock-sub-scored col-span-2 sm:col-span-2 px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold" />
+              <input type="number" step="any" min="1" value="${r.max}" placeholder="Max" class="mock-sub-max col-span-2 sm:col-span-2 px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm" />
+              <button data-row-idx="${idx}" type="button" class="remove-mock-sub-btn col-span-2 sm:col-span-2 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">
+                Remove
+              </button>
+            </div>
+          `
+          )
+          .join('');
+        syncMockTotalsFromRows();
+      }
+
+      function syncMockTotalsFromRows() {
+        const scoredInputs = Array.from(document.querySelectorAll('.mock-sub-scored'));
+        if (scoredInputs.length > 0) {
+          const sum = scoredInputs.reduce((acc, el) => acc + (parseFloat(el.value) || 0), 0);
+          const totalInput = document.getElementById('mock-total-scored');
+          if (totalInput) totalInput.value = String(sum);
+        }
+        updateMockLiveSummary();
+      }
+
+      function updateMockLiveSummary() {
+        const c = parseInt(document.getElementById('mock-correct-qs')?.value, 10) || 0;
+        const w = parseInt(document.getElementById('mock-wrong-qs')?.value, 10) || 0;
+        const u = parseInt(document.getElementById('mock-unattempted-qs')?.value, 10) || 0;
+        const attempted = c + w;
+        const totalQ = c + w + u;
+        const acc = attempted > 0 ? Math.round((c / attempted) * 100) : 0;
+        const summaryEl = document.getElementById('mock-live-summary');
+        if (summaryEl) {
+          summaryEl.textContent = `Accuracy: ${acc}% • Attempted: ${attempted}/${totalQ} Qs`;
+        }
+      }
+
+      // Render Attempted Mock Tests (Clickable/Expandable Cards)
+      function renderMockTests() {
+        const list = document.getElementById('mock-tests-list');
+        const mocks = state.mocks || [];
+        document.getElementById('mock-count-badge').textContent = `${mocks.length} ${mocks.length === 1 ? 'Test' : 'Tests'}`;
+
+        if (mocks.length === 0) {
+          list.innerHTML = `<div class="text-sm text-slate-400 py-6 text-center">No mock tests logged yet. Use the form above to record your first test.</div>`;
+          return;
+        }
+
+        list.innerHTML = mocks
+          .map((m) => {
+            const c = Number(m.correctQs) || 0;
+            const w = Number(m.wrongQs) || 0;
+            const u = Number(m.unattemptedQs) || 0;
+            const attempted = c + w;
+            const totalQ = c + w + u;
+            const acc = attempted > 0 ? Math.round((c / attempted) * 100) : 0;
+            const pct = m.maxMarks > 0 ? Math.round((m.scored / m.maxMarks) * 100) : 0;
+            const subRows = Array.isArray(m.subjects) ? m.subjects : [];
+
+            return `
+              <div class="mock-card rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 overflow-hidden transition">
+                <button type="button" class="mock-card-toggle w-full p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-slate-100/70 dark:hover:bg-slate-800 transition">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-bold text-sm sm:text-base">${escapeHtml(m.name)}</span>
+                      <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold">${pct}%</span>
+                    </div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      ${formatShortDate(m.date)} • Click to expand breakdown
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-3">
+                    <div class="text-right">
+                      <div class="text-base sm:text-lg font-extrabold text-indigo-600 dark:text-indigo-400">${m.scored} / ${m.maxMarks}</div>
+                      <div class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">Accuracy: ${acc}%</div>
+                    </div>
+                    <span class="mock-chevron text-slate-400 text-sm">▼</span>
+                  </div>
+                </button>
+
+                <!-- Expandable Details -->
+                <div class="mock-card-body hidden px-4 pb-4 pt-2 border-t border-slate-200/80 dark:border-slate-700/80 space-y-4 bg-white dark:bg-slate-900/60">
+                  <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800">
+                      <div class="text-[11px] text-slate-500">Marks Scored</div>
+                      <div class="text-sm font-extrabold">${m.scored} / ${m.maxMarks}</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30">
+                      <div class="text-[11px] text-emerald-700 dark:text-emerald-400">Correct Qs</div>
+                      <div class="text-sm font-extrabold text-emerald-700 dark:text-emerald-300">${c}</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30">
+                      <div class="text-[11px] text-rose-700 dark:text-rose-400">Wrong Qs</div>
+                      <div class="text-sm font-extrabold text-rose-700 dark:text-rose-300">${w}</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+                      <div class="text-[11px] text-slate-500">Unattempted</div>
+                      <div class="text-sm font-extrabold">${u}</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/30">
+                      <div class="text-[11px] text-indigo-700 dark:text-indigo-400">Accuracy / Total Qs</div>
+                      <div class="text-sm font-extrabold text-indigo-700 dark:text-indigo-300">${acc}% (${totalQ} Qs)</div>
+                    </div>
+                  </div>
+
+                  ${
+                    subRows.length > 0
+                      ? `
+                      <div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Subject-Wise Score Breakdown</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          ${subRows
+                            .map(
+                              (sr) => `
+                              <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between">
+                                <span class="text-xs font-bold">${escapeHtml(sr.name)}</span>
+                                <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">${sr.scored} / ${sr.max}</span>
+                              </div>
+                            `
+                            )
+                            .join('')}
+                        </div>
+                      </div>
+                    `
+                      : ''
+                  }
+
+                  <div class="flex justify-end">
+                    <button data-mock-id="${m.id}" type="button" class="delete-mock-btn text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">
+                      Delete Mock Test
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // Render Daily Planner Tasks
+      function renderDailyTasks() {
+        const wrap = document.getElementById('daily-tasks-list');
+        const tasks = state.tasks || [];
+        if (tasks.length === 0) {
+          wrap.innerHTML = `<div class="text-sm text-slate-400 py-6 text-center">No daily study tasks yet. Add one above!</div>`;
+          return;
+        }
+        wrap.innerHTML = tasks
+          .map(
+            (t) => `
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border ${
+              t.done
+                ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/50'
+                : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'
+            }">
+              <button data-task-id="${t.id}" type="button" class="toggle-task-btn flex items-center gap-3 text-left flex-1 min-w-0">
+                <span class="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold shrink-0 ${
+                  t.done
+                    ? 'bg-emerald-600 text-white'
+                    : 'border border-slate-300 dark:border-slate-600 text-transparent'
+                }">✓</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold truncate ${t.done ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(t.subject)} • ${formatShortDate(t.date)}</div>
+                </div>
+              </button>
+              <button data-task-id="${t.id}" type="button" class="delete-task-btn text-xs text-slate-400 hover:text-rose-600 px-2 py-1">✕</button>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      // Render Mistake Notebook (Expandable Cards + Photo Support)
+      function renderMistakes() {
+        const filterType = document.getElementById('mistake-filter-type')?.value || 'ALL';
+        const list = document.getElementById('mistakes-list');
+        const items = (state.mistakes || []).filter((m) => filterType === 'ALL' || m.type === filterType);
+
+        if (items.length === 0) {
+          list.innerHTML = `<div class="text-sm text-slate-400 py-6 text-center">No mistakes logged for this filter yet.</div>`;
+          return;
+        }
+
+        list.innerHTML = items
+          .map(
+            (m) => `
+            <div class="mistake-card rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 overflow-hidden">
+              <button type="button" class="mistake-card-toggle w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-slate-100/70 dark:hover:bg-slate-800 transition">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300">${escapeHtml(m.subject)}</span>
+                    <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">${escapeHtml(m.type)}</span>
+                    ${m.photoData ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">📷 Photo</span>` : ''}
+                  </div>
+                  <div class="font-bold text-sm sm:text-base">${escapeHtml(m.question)}</div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Revise On: ${formatShortDate(m.reviseOn)} • Click to expand</div>
+                </div>
+                <span class="mistake-chevron text-slate-400 text-sm shrink-0">▼</span>
+              </button>
+
+              <div class="mistake-card-body hidden px-4 pb-4 pt-2 border-t border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900/60 space-y-3">
+                ${
+                  m.approach
+                    ? `
+                    <div>
+                      <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">Correct Approach / Takeaway</div>
+                      <p class="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-line">${escapeHtml(m.approach)}</p>
+                    </div>
+                  `
+                    : ''
+                }
+                ${
+                  m.photoData
+                    ? `
+                    <div>
+                      <div class="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400 mb-1">Attached Question / Solution Photo</div>
+                      <img src="${m.photoData}" alt="Mistake photo" class="max-h-72 rounded-xl border border-slate-200 dark:border-slate-700 object-contain bg-slate-50 dark:bg-slate-900 p-1" />
+                    </div>
+                  `
+                    : ''
+                }
+                <div class="flex justify-end">
+                  <button data-mistake-id="${m.id}" type="button" class="delete-mistake-btn text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">
+                    Delete Entry
+                  </button>
+                </div>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      // Render Analytics & Weekly Consistency Graph (Monday through Sunday)
+      function renderAnalytics() {
+        const xp = Number(state.xp) || 0;
+        const level = Math.floor(xp / 200) + 1;
+        const intoLevel = xp % 200;
+        const pctLevel = Math.round((intoLevel / 200) * 100);
+
+        document.getElementById('analytics-xp-value').textContent = `${xp} XP`;
+        document.getElementById('analytics-xp-progress-text').textContent = `Level ${level} • ${intoLevel} / 200 XP to Level ${level + 1}`;
+        document.getElementById('analytics-xp-bar').style.width = `${pctLevel}%`;
+
+        const streak = calculateStreak();
+        document.getElementById('analytics-streak-value').textContent = `${streak} ${streak === 1 ? 'Day' : 'Days'}`;
+
+        const activeDays = Object.values(state.activityLog || {}).filter((v) => Number(v) > 0).length;
+        document.getElementById('analytics-active-days').textContent = `${activeDays} ${activeDays === 1 ? 'Day' : 'Days'}`;
+
+        // Compute active calendar week (Monday to Sunday)
+        const today = toLocalDateStr();
+        const currentWeekMonday = getMondayOfWeek(today);
+        const offset = Number(state.weekOffset) || 0; // 0 = this week, -1 = last week, etc.
+        const activeMonday = addDaysStr(currentWeekMonday, offset * 7);
+        const activeSunday = addDaysStr(activeMonday, 6);
+
+        const labelEl = document.getElementById('week-range-label');
+        if (offset === 0) {
+          labelEl.textContent = `This Week (${formatShortDate(activeMonday)} – ${formatShortDate(activeSunday)})`;
+        } else {
+          labelEl.textContent = `Week ${offset} (${formatShortDate(activeMonday)} – ${formatShortDate(activeSunday)})`;
+        }
+
+        const nextBtn = document.getElementById('next-week-btn');
+        if (nextBtn) nextBtn.disabled = offset >= 0;
+
+        const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        const grid = document.getElementById('weekly-graph-grid');
+        grid.innerHTML = dayNames
+          .map((dName, i) => {
+            const dateStr = addDaysStr(activeMonday, i);
+            const count = Number((state.activityLog || {})[dateStr] || 0);
+            const isToday = dateStr === today;
+
+            let heatClass = 'bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400';
+            if (count >= 4) heatClass = 'bg-emerald-600 text-white';
+            else if (count >= 2) heatClass = 'bg-emerald-500 text-white';
+            else if (count === 1) heatClass = 'bg-emerald-300/80 dark:bg-emerald-700/70 text-emerald-950 dark:text-emerald-100';
+
+            const [, , dd] = dateStr.split('-');
+            return `
+              <div class="p-3.5 rounded-2xl border ${
+                isToday
+                  ? 'border-indigo-500 ring-2 ring-indigo-500/20 bg-white dark:bg-slate-900'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
+              } flex flex-col items-center justify-between gap-2.5">
+                <div class="text-center">
+                  <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">${dName}</div>
+                  <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">${Number(dd)} ${isToday ? '• Today' : ''}</div>
+                </div>
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-sm ${heatClass}">
+                  ${count > 0 ? `${count}x` : '—'}
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">${count > 0 ? `${count} logged` : 'No activity'}</div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderAll() {
+        applyTheme();
+        renderChrome();
+        renderDashboard();
+        renderSyllabus();
+        renderRevisionPlanner();
+        renderMockTests();
+        renderDailyTasks();
+        renderMistakes();
+        renderAnalytics();
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      document.addEventListener('DOMContentLoaded', () => {
+        // Default dates on forms
+        const today = toLocalDateStr();
+        const mockDateEl = document.getElementById('mock-date');
+        const mistakeRevEl = document.getElementById('mistake-revise-date');
+        if (mockDateEl) mockDateEl.value = today;
+        if (mistakeRevEl) mistakeRevEl.value = today;
+
+        renderMockSubjectRows();
+        setRoute(state.activeRoute || 'dashboard');
+
+        // Sidebar & Mobile Drawer
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+          document.getElementById('sidebar').classList.remove('-translate-x-full');
+          document.getElementById('sidebar-backdrop').classList.remove('hidden');
+        });
+        const closeSidebar = () => {
+          document.getElementById('sidebar').classList.add('-translate-x-full');
+          document.getElementById('sidebar-backdrop').classList.add('hidden');
+        };
+        document.getElementById('close-sidebar-btn').addEventListener('click', closeSidebar);
+        document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebar);
+
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setRoute(btn.dataset.route));
+        });
+        document.querySelectorAll('.jump-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setRoute(btn.dataset.jump));
+        });
+
+        // Dark mode toggle
+        document.getElementById('dark-mode-toggle').addEventListener('click', () => {
+          state.darkMode = !state.darkMode;
+          saveState();
+          applyTheme();
+        });
+
+        // Exam Goal Modal
+        const goalModal = document.getElementById('goal-modal');
+        document.getElementById('open-goal-modal-btn').addEventListener('click', () => {
+          document.getElementById('goal-exam-name').value = state.goal.examName || '';
+          document.getElementById('goal-exam-date').value = state.goal.examDate || '';
+          document.getElementById('goal-target-score').value = state.goal.targetScore ?? 0;
+          document.getElementById('goal-max-marks').value = state.goal.maxMarks ?? 100;
+          goalModal.classList.remove('hidden');
+          goalModal.classList.add('flex');
+        });
+        const closeGoalModal = () => {
+          goalModal.classList.add('hidden');
+          goalModal.classList.remove('flex');
+        };
+        document.getElementById('close-goal-modal-btn').addEventListener('click', closeGoalModal);
+        document.getElementById('cancel-goal-modal-btn').addEventListener('click', closeGoalModal);
+        document.getElementById('goal-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.goal = {
+            examName: document.getElementById('goal-exam-name').value.trim(),
+            examDate: document.getElementById('goal-exam-date').value,
+            targetScore: parseFloat(document.getElementById('goal-target-score').value) || 0,
+            maxMarks: parseFloat(document.getElementById('goal-max-marks').value) || 100,
+          };
+          saveState();
+          closeGoalModal();
+          renderAll();
+          showToast('Exam goal updated!', 'success');
+        });
+
+        // Add Subject
+        document.getElementById('add-subject-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameInput = document.getElementById('new-subject-name');
+          const colorInput = document.getElementById('new-subject-color');
+          const name = nameInput.value.trim();
+          if (!name) return;
+          state.subjects.push({
+            id: `sub-${Date.now()}`,
+            name,
+            color: colorInput.value || '#4f46e5',
+            chapters: [],
+          });
+          nameInput.value = '';
+          saveState();
+          renderAll();
+          showToast(`Added subject "${name}"`, 'success');
+        });
+
+        // Delegated actions in Subjects & Syllabus
+        document.getElementById('subjects-container').addEventListener('submit', (e) => {
+          if (e.target.classList.contains('add-chapter-form')) {
+            e.preventDefault();
+            const subId = e.target.dataset.subId;
+            const input = e.target.querySelector('input');
+            const title = input.value.trim();
+            if (!title) return;
+            const sub = state.subjects.find((s) => s.id === subId);
+            if (!sub) return;
+            sub.chapters.push({
+              id: `ch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              title,
+              studied: false,
+              revisions: [
+                { id: `r1-${Date.now()}`, label: 'Revision 1', done: false, dueDate: addDaysStr(today, 1) },
+                { id: `r2-${Date.now()}`, label: 'Revision 2', done: false, dueDate: addDaysStr(today, 4) },
+                { id: `r3-${Date.now()}`, label: 'Revision 3', done: false, dueDate: addDaysStr(today, 8) },
+              ],
+            });
+            input.value = '';
+            saveState();
+            renderAll();
+            showToast(`Added chapter "${title}"`, 'success');
+          }
+        });
+
+        document.getElementById('subjects-container').addEventListener('click', (e) => {
+          const delSubBtn = e.target.closest('.delete-subject-btn');
+          if (delSubBtn) {
+            const subId = delSubBtn.dataset.subId;
+            state.subjects = state.subjects.filter((s) => s.id !== subId);
+            saveState();
+            renderAll();
+            showToast('Subject removed', 'info');
+            return;
+          }
+
+          const studiedBtn = e.target.closest('.toggle-studied-btn');
+          if (studiedBtn) {
+            const sub = state.subjects.find((s) => s.id === studiedBtn.dataset.sub);
+            const ch = sub?.chapters.find((c) => c.id === studiedBtn.dataset.ch);
+            if (ch) {
+              ch.studied = !ch.studied;
+              if (ch.studied) {
+                awardXP(20, `Studied ${ch.title}`);
+              } else {
+                saveState();
+              }
+              renderAll();
+            }
+            return;
+          }
+
+          const delChBtn = e.target.closest('.delete-chapter-btn');
+          if (delChBtn) {
+            const sub = state.subjects.find((s) => s.id === delChBtn.dataset.sub);
+            if (sub) {
+              sub.chapters = sub.chapters.filter((c) => c.id !== delChBtn.dataset.ch);
+              saveState();
+              renderAll();
+            }
+            return;
+          }
+
+          // "+ Add Revision" button -> adds Revision 4, Revision 5, etc.
+          const addRevBtn = e.target.closest('.add-custom-rev-btn');
+          if (addRevBtn) {
+            const sub = state.subjects.find((s) => s.id === addRevBtn.dataset.sub);
+            const ch = sub?.chapters.find((c) => c.id === addRevBtn.dataset.ch);
+            if (ch) {
+              const nextNum = (ch.revisions?.length || 0) + 1;
+              ch.revisions.push({
+                id: `rev-${Date.now()}-${nextNum}`,
+                label: `Revision ${nextNum}`,
+                done: false,
+                dueDate: addDaysStr(today, nextNum * 3),
+              });
+              recordActivity(today, 1);
+              saveState();
+              renderAll();
+              showToast(`Added Revision ${nextNum} to "${ch.title}"`, 'success');
+            }
+          }
+        });
+
+        // Revision completion handler (shared across Syllabus, Dashboard, Revision Planner)
+        document.addEventListener('click', (e) => {
+          const revBtn = e.target.closest('.complete-rev-btn');
+          if (!revBtn) return;
+          const sub = state.subjects.find((s) => s.id === revBtn.dataset.sub);
+          const ch = sub?.chapters.find((c) => c.id === revBtn.dataset.ch);
+          const rev = ch?.revisions.find((r) => r.id === revBtn.dataset.rev);
+          if (rev) {
+            rev.done = !rev.done;
+            if (rev.done) {
+              awardXP(40, `${ch.title} — ${rev.label}`);
+            } else {
+              saveState();
+            }
+            renderAll();
+          }
+        });
+
+        // Mock Test Form & Subject Rows
+        document.getElementById('add-mock-subject-row-btn').addEventListener('click', () => {
+          const currentRows = Array.from(document.querySelectorAll('.mock-sub-row')).map((row) => ({
+            name: row.querySelector('.mock-sub-name').value,
+            scored: parseFloat(row.querySelector('.mock-sub-scored').value) || 0,
+            max: parseFloat(row.querySelector('.mock-sub-max').value) || 100,
+          }));
+          currentRows.push({ name: 'Custom Subject', scored: 0, max: 100 });
+          renderMockSubjectRows(currentRows);
+        });
+
+        document.getElementById('mock-subject-rows').addEventListener('click', (e) => {
+          const remBtn = e.target.closest('.remove-mock-sub-btn');
+          if (!remBtn) return;
+          const idx = Number(remBtn.dataset.rowIdx);
+          const currentRows = Array.from(document.querySelectorAll('.mock-sub-row'))
+            .filter((_, i) => i !== idx)
+            .map((row) => ({
+              name: row.querySelector('.mock-sub-name').value,
+              scored: parseFloat(row.querySelector('.mock-sub-scored').value) || 0,
+              max: parseFloat(row.querySelector('.mock-sub-max').value) || 100,
+            }));
+          renderMockSubjectRows(currentRows);
+        });
+
+        document.getElementById('mock-subject-rows').addEventListener('input', syncMockTotalsFromRows);
+        document.querySelectorAll('.mock-q-input').forEach((inp) => {
+          inp.addEventListener('input', updateMockLiveSummary);
+        });
+
+        document.getElementById('mock-test-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('mock-name').value.trim();
+          const date = document.getElementById('mock-date').value || today;
+          const maxMarks = parseFloat(document.getElementById('mock-max-marks').value) || 100;
+          const scored = parseFloat(document.getElementById('mock-total-scored').value) || 0;
+          const correctQs = parseInt(document.getElementById('mock-correct-qs').value, 10) || 0;
+          const wrongQs = parseInt(document.getElementById('mock-wrong-qs').value, 10) || 0;
+          const unattemptedQs = parseInt(document.getElementById('mock-unattempted-qs').value, 10) || 0;
+
+          const subjects = Array.from(document.querySelectorAll('.mock-sub-row')).map((row) => ({
+            name: row.querySelector('.mock-sub-name').value.trim() || 'Subject',
+            scored: parseFloat(row.querySelector('.mock-sub-scored').value) || 0,
+            max: parseFloat(row.querySelector('.mock-sub-max').value) || 100,
+          }));
+
+          state.mocks.unshift({
+            id: `mock-${Date.now()}`,
+            name,
+            date,
+            maxMarks,
+            scored,
+            correctQs,
+            wrongQs,
+            unattemptedQs,
+            subjects,
+          });
+
+          document.getElementById('mock-name').value = '';
+          awardXP(60, `Logged "${name}"`);
+          renderAll();
+        });
+
+        // Expand/collapse Mock Test cards & delete
+        document.getElementById('mock-tests-list').addEventListener('click', (e) => {
+          const delBtn = e.target.closest('.delete-mock-btn');
+          if (delBtn) {
+            state.mocks = state.mocks.filter((m) => m.id !== delBtn.dataset.mockId);
+            saveState();
+            renderAll();
+            showToast('Mock test deleted', 'info');
+            return;
+          }
+
+          const toggleBtn = e.target.closest('.mock-card-toggle');
+          if (toggleBtn) {
+            const card = toggleBtn.closest('.mock-card');
+            const body = card?.querySelector('.mock-card-body');
+            const chev = card?.querySelector('.mock-chevron');
+            if (body) {
+              body.classList.toggle('hidden');
+              if (chev) chev.textContent = body.classList.contains('hidden') ? '▼' : '▲';
+            }
+          }
+        });
+
+        // Daily Planner Tasks
+        document.getElementById('add-task-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const subInput = document.getElementById('task-subject');
+          const titleInput = document.getElementById('task-title');
+          const subject = subInput.value.trim() || 'General';
+          const title = titleInput.value.trim();
+          if (!title) return;
+
+          state.tasks.unshift({
+            id: `task-${Date.now()}`,
+            subject,
+            title,
+            done: false,
+            date: today,
+          });
+          titleInput.value = '';
+          recordActivity(today, 1);
+          saveState();
+          renderAll();
+          showToast('Task added to Daily Planner', 'success');
+        });
+
+        document.addEventListener('click', (e) => {
+          const toggleTask = e.target.closest('.toggle-task-btn');
+          if (toggleTask) {
+            const t = state.tasks.find((item) => item.id === toggleTask.dataset.taskId);
+            if (t) {
+              t.done = !t.done;
+              if (t.done) {
+                awardXP(25, `Completed "${t.title}"`);
+              } else {
+                saveState();
+              }
+              renderAll();
+            }
+            return;
+          }
+
+          const delTask = e.target.closest('.delete-task-btn');
+          if (delTask) {
+            state.tasks = state.tasks.filter((item) => item.id !== delTask.dataset.taskId);
+            saveState();
+            renderAll();
+          }
+        });
+
+        // Focus Timer
+        let timerSeconds = 25 * 60;
+        let timerInterval = null;
+        const timerDisplay = document.getElementById('focus-timer-display');
+        const timerStatus = document.getElementById('focus-timer-status');
+
+        function updateTimerText() {
+          const mins = Math.floor(timerSeconds / 60);
+          const secs = timerSeconds % 60;
+          timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        document.querySelectorAll('.preset-min-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerSeconds = Number(btn.dataset.mins) * 60;
+            timerStatus.textContent = 'Ready to focus';
+            document.getElementById('focus-start-btn').textContent = 'Start';
+            updateTimerText();
+          });
+        });
+
+        document.getElementById('focus-start-btn').addEventListener('click', (e) => {
+          if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            e.target.textContent = 'Start';
+            timerStatus.textContent = 'Paused';
+            return;
+          }
+          e.target.textContent = 'Pause';
+          timerStatus.textContent = 'Focusing...';
+          timerInterval = setInterval(() => {
+            if (timerSeconds > 0) {
+              timerSeconds -= 1;
+              updateTimerText();
+            } else {
+              clearInterval(timerInterval);
+              timerInterval = null;
+              e.target.textContent = 'Start';
+              timerStatus.textContent = 'Session complete!';
+              awardXP(30, 'Focus block complete');
+              renderAll();
+            }
+          }, 1000);
+        });
+
+        document.getElementById('focus-reset-btn').addEventListener('click', () => {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerSeconds = 25 * 60;
+          document.getElementById('focus-start-btn').textContent = 'Start';
+          timerStatus.textContent = 'Ready to focus';
+          updateTimerText();
+        });
+
+        // Mistake Notebook Photo Attachment & Form
+        let draftPhotoData = '';
+        const photoInput = document.getElementById('mistake-photo-input');
+        const photoPreviewWrap = document.getElementById('mistake-photo-preview-wrap');
+        const photoPreview = document.getElementById('mistake-photo-preview');
+        const photoStatus = document.getElementById('mistake-photo-status');
+        const clearPhotoBtn = document.getElementById('clear-mistake-photo-btn');
+
+        photoInput.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            // Compress/resize via canvas so localStorage stays lean
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const maxW = 900;
+              const scale = img.width > maxW ? maxW / img.width : 1;
+              canvas.width = Math.round(img.width * scale);
+              canvas.height = Math.round(img.height * scale);
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              draftPhotoData = canvas.toDataURL('image/jpeg', 0.8);
+              photoPreview.src = draftPhotoData;
+              photoPreviewWrap.classList.remove('hidden');
+              clearPhotoBtn.classList.remove('hidden');
+              photoStatus.textContent = `Attached: ${file.name}`;
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        clearPhotoBtn.addEventListener('click', () => {
+          draftPhotoData = '';
+          photoInput.value = '';
+          photoPreview.src = '';
+          photoPreviewWrap.classList.add('hidden');
+          clearPhotoBtn.classList.add('hidden');
+          photoStatus.textContent = 'No photo attached';
+        });
+
+        document.getElementById('mistake-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const subject = document.getElementById('mistake-subject').value.trim() || 'General';
+          const type = document.getElementById('mistake-type').value;
+          const reviseOn = document.getElementById('mistake-revise-date').value || today;
+          const question = document.getElementById('mistake-question').value.trim();
+          const approach = document.getElementById('mistake-approach').value.trim();
+
+          if (!approach && !draftPhotoData) {
+            showToast('Please enter the Correct Approach OR attach a photo', 'warn');
+            return;
+          }
+
+          state.mistakes.unshift({
+            id: `mst-${Date.now()}`,
+            subject,
+            type,
+            reviseOn,
+            question,
+            approach,
+            photoData: draftPhotoData,
+          });
+
+          document.getElementById('mistake-question').value = '';
+          document.getElementById('mistake-approach').value = '';
+          clearPhotoBtn.click();
+          awardXP(30, 'Logged mistake entry');
+          renderAll();
+        });
+
+        document.getElementById('mistake-filter-type').addEventListener('change', renderMistakes);
+
+        document.getElementById('mistakes-list').addEventListener('click', (e) => {
+          const delBtn = e.target.closest('.delete-mistake-btn');
+          if (delBtn) {
+            state.mistakes = state.mistakes.filter((m) => m.id !== delBtn.dataset.mistakeId);
+            saveState();
+            renderAll();
+            showToast('Mistake removed', 'info');
+            return;
+          }
+
+          const toggleBtn = e.target.closest('.mistake-card-toggle');
+          if (toggleBtn) {
+            const card = toggleBtn.closest('.mistake-card');
+            const body = card?.querySelector('.mistake-card-body');
+            const chev = card?.querySelector('.mistake-chevron');
+            if (body) {
+              body.classList.toggle('hidden');
+              if (chev) chev.textContent = body.classList.contains('hidden') ? '▼' : '▲';
+            }
+          }
+        });
+
+        // Weekly Consistency Graph Navigation
+        document.getElementById('prev-week-btn').addEventListener('click', () => {
+          state.weekOffset = (Number(state.weekOffset) || 0) - 1;
+          saveState();
+          renderAnalytics();
+        });
+        document.getElementById('next-week-btn').addEventListener('click', () => {
+          if ((Number(state.weekOffset) || 0) < 0) {
+            state.weekOffset = (Number(state.weekOffset) || 0) + 1;
+            saveState();
+            renderAnalytics();
+          }
+        });
+        document.getElementById('jump-this-week-btn').addEventListener('click', () => {
+          state.weekOffset = 0;
+          saveState();
+          renderAnalytics();
+        });
+
+        // Backup, Demo Data & Start Fresh
+        document.getElementById('export-json-btn').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `lifetrack-2-backup-${toLocalDateStr()}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('JSON backup downloaded', 'success');
+        });
+
+        document.getElementById('reload-demo-btn').addEventListener('click', () => {
+          state = createDemoData();
+          saveState();
+          renderAll();
+          showToast('Demo data reloaded!', 'success');
+        });
+
+        const clearBox = document.getElementById('clear-confirm-box');
+        document.getElementById('start-fresh-btn').addEventListener('click', () => {
+          clearBox.classList.remove('hidden');
+        });
+        document.getElementById('confirm-clear-no').addEventListener('click', () => {
+          clearBox.classList.add('hidden');
+        });
+        document.getElementById('confirm-clear-yes').addEventListener('click', () => {
+          state = {
+            darkMode: state.darkMode,
+            activeRoute: 'dashboard',
+            weekOffset: 0,
+            xp: 0,
+            goal: {
+              examName: 'My Target Exam',
+              examDate: addDaysStr(today, 90),
+              targetScore: 100,
+              maxMarks: 100,
+            },
+            subjects: [],
+            mocks: [],
+            tasks: [],
+            mistakes: [],
+            activityLog: {},
+          };
+          saveState();
+          clearBox.classList.add('hidden');
+          renderAll();
+          showToast('Workspace cleared. Ready to start fresh!', 'info');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
